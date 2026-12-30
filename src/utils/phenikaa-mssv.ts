@@ -10,11 +10,12 @@ export interface ParsedPhenikaaStudent {
 }
 
 /**
- * Kiểm tra định dạng MSSV / Email Sinh viên ĐH Phenikaa theo tài liệu đặc tả:
- * - Khóa = 2 chữ số đầu - 6 (VD: 23xxxx -> K17, 24xxxx -> K18, 25xxxx -> K19)
- * - K17, K18: đúng 8 chữ số
- * - K19 trở lên: đúng 12 chữ số
- * - Từ K17 trở lên: tự động bật theo dõi đủ 4 kỹ năng theo QĐ 1010/QĐ-ĐHP-ĐT
+ * Kiểm tra định dạng MSSV / Email Sinh viên ĐH Phenikaa:
+ * - Khóa = 2 chữ số đầu - 6 (VD: 22xxxx -> K16, 23xxxx -> K17, 24xxxx -> K18, 25xxxx -> K19)
+ * - K18 trở về trước (cohort <= 18): đúng 8 chữ số
+ * - K19 trở lên (cohort >= 19): đúng 12 chữ số
+ * - K16 trở về trước (cohort <= 16): chỉ cần 2 kỹ năng (Nghe & Đọc) -> requiresFourSkills = false
+ * - K17 trở lên (cohort >= 17): tự động bật theo dõi đủ 4 kỹ năng -> requiresFourSkills = true
  */
 export function parsePhenikaaStudentId(input: string): ParsedPhenikaaStudent {
   const trimmed = input.trim().toLowerCase();
@@ -38,14 +39,27 @@ export function parsePhenikaaStudentId(input: string): ParsedPhenikaaStudent {
 
   const cohort = parseInt(studentId.slice(0, 2), 10) - 6;
 
-  if ((cohort === 17 || cohort === 18) && studentId.length !== 8) {
+  if (cohort <= 0) {
+    return {
+      isValid: false,
+      studentId,
+      cohort: null,
+      cohortLabel: null,
+      requiresFourSkills: false,
+      error: '2 chữ số đầu của MSSV không hợp lệ.',
+    };
+  }
+
+  const requiresFourSkills = cohort >= 17;
+
+  if (cohort <= 18 && studentId.length !== 8) {
     return {
       isValid: false,
       studentId,
       cohort,
       cohortLabel: `K${cohort}`,
-      requiresFourSkills: true,
-      error: `MSSV khóa K${cohort} phải gồm đúng 8 chữ số.`,
+      requiresFourSkills,
+      error: `MSSV từ khóa K18 trở về trước (K${cohort}) phải gồm đúng 8 chữ số.`,
     };
   }
 
@@ -55,16 +69,16 @@ export function parsePhenikaaStudentId(input: string): ParsedPhenikaaStudent {
       studentId,
       cohort,
       cohortLabel: `K${cohort}`,
-      requiresFourSkills: true,
-      error: `MSSV từ khóa K19 trở lên phải gồm đúng 12 chữ số.`,
+      requiresFourSkills,
+      error: `MSSV từ khóa K19 trở lên (K${cohort}) phải gồm đúng 12 chữ số.`,
     };
   }
 
   return {
-    isValid: cohort > 0,
+    isValid: true,
     studentId,
-    cohort: cohort > 0 ? cohort : null,
-    cohortLabel: cohort > 0 ? `K${cohort}` : null,
-    requiresFourSkills: cohort >= 17,
+    cohort,
+    cohortLabel: `K${cohort}`,
+    requiresFourSkills,
   };
 }

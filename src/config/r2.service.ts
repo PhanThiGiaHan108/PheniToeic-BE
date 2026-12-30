@@ -8,12 +8,25 @@ export class R2Service {
 
   constructor(private readonly configService: ConfigService) {}
 
+  isConfigured(): boolean {
+    const accountId = this.configService.get<string>('R2_ACCOUNT_ID', '').trim();
+    const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID', '').trim();
+    const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY', '').trim();
+
+    return (
+      Boolean(accountId && accessKeyId && secretAccessKey) &&
+      !accountId.startsWith('your-') &&
+      !accessKeyId.startsWith('your-') &&
+      !secretAccessKey.startsWith('your-')
+    );
+  }
+
   getBucketName(): string {
     return this.configService.get<string>('R2_BUCKET_NAME', 'phenitoeic-media');
   }
 
   getPublicUrl(): string {
-    return this.configService.get<string>('R2_PUBLIC_URL', '');
+    return this.configService.get<string>('R2_PUBLIC_URL', '').replace(/\/$/, '');
   }
 
   getClient(): S3Client {
@@ -21,7 +34,7 @@ export class R2Service {
       const accountId = this.configService.get<string>('R2_ACCOUNT_ID', '');
       const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID', '');
       const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY', '');
-      if (!accountId || !accessKeyId || !secretAccessKey) {
+      if (!this.isConfigured()) {
         throw new Error(
           'Missing Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).',
         );
