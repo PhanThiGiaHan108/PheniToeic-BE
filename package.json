@@ -10,7 +10,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
     "typecheck": "tsc --noEmit",
-    "test": "ts-node src/modules/auth/auth.spec.ts"
+    "test": "ts-node src/modules/auth/auth.spec.ts && ts-node src/modules/phenikaa-zone/phenikaa-zone.spec.ts && node --test -r ts-node/register src/modules/portal/portal.spec.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": ">=3.700.0",
